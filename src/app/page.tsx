@@ -4,7 +4,7 @@ import { useMemo, useCallback, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Cloud, RefreshCw } from 'lucide-react';
 
-import { useWeather, useYesterdayWeather } from '@/hooks/useWeather';
+import { useWeather, useHistoryWeather } from '@/hooks/useWeather';
 import useWeatherStore from '@/store/weather.store';
 import { getWeatherCondition } from '@/lib/utils';
 import { WEATHER_BACKGROUNDS } from '@/constants';
@@ -105,11 +105,11 @@ export default function WeatherPage() {
   const { data, isLoading, isError, error, refetch } = useWeather(city);
 
   // ── Shared day selection state (lifted from CurrentWeather) ──────────────
-  // -1 = yesterday, 0 = today, 1 = tomorrow, ...
+  // -7 to -1 = history days, 0 = today, 1 = tomorrow, ...
   const [dayIndex, setDayIndex] = useState(0);
 
-  // Fetch yesterday's data (prefetch so it's ready when user navigates)
-  const { data: yesterdayData, isLoading: yesterdayLoading } = useYesterdayWeather(city);
+  // Fetch history data if dayIndex is negative
+  const { data: historyData, isLoading: historyLoading } = useHistoryWeather(city, dayIndex < 0 ? dayIndex : 0);
 
   // Reset to today whenever the city changes
   const handleDayChange = useCallback((index: number) => {
@@ -126,12 +126,12 @@ export default function WeatherPage() {
   // Resolve the selected ForecastDay object
   const selectedDay = useMemo(() => {
     if (!data) return undefined;
-    if (dayIndex === -1) return yesterdayData?.forecast?.forecastday?.[0];
+    if (dayIndex < 0) return historyData?.forecast?.forecastday?.[0];
     return data.forecast.forecastday[dayIndex];
-  }, [data, dayIndex, yesterdayData]);
+  }, [data, dayIndex, historyData]);
 
   const isToday = dayIndex === 0;
-  const isYesterday = dayIndex === -1;
+  const isHistory = dayIndex < 0;
 
   // Background condition always follows live "today" condition
   const condition = useMemo(() => {
@@ -146,13 +146,13 @@ export default function WeatherPage() {
   }, [refetch]);
 
   // Hourly data: show the selected day's hours
-  // For yesterday: show all 24h of that day
+  // For history: show all 24h of that day
   // For today/future: show hours from now onwards (or full day if future)
   const hourlyData = useMemo(() => {
     if (!data) return [];
 
-    if (isYesterday) {
-      return yesterdayData?.forecast?.forecastday?.[0]?.hour ?? [];
+    if (isHistory) {
+      return historyData?.forecast?.forecastday?.[0]?.hour ?? [];
     }
 
     if (isToday) {
@@ -166,7 +166,7 @@ export default function WeatherPage() {
 
     // Future day: all 24 hours of that day
     return data.forecast.forecastday[dayIndex]?.hour ?? [];
-  }, [data, dayIndex, isToday, isYesterday, yesterdayData]);
+  }, [data, dayIndex, isToday, isHistory, historyData]);
 
   return (
     <main
@@ -281,8 +281,8 @@ export default function WeatherPage() {
                       unit={unit}
                       dayIndex={dayIndex}
                       onDayChange={handleDayChange}
-                      yesterdayData={yesterdayData}
-                      yesterdayLoading={yesterdayLoading}
+                      historyData={historyData}
+                      historyLoading={historyLoading}
                     />
                   </section>
 

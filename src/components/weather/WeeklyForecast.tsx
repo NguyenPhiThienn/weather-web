@@ -1,5 +1,6 @@
 'use client';
 
+import { useMemo } from 'react';
 import Image from 'next/image';
 import { motion } from 'framer-motion';
 import { Droplets } from 'lucide-react';
@@ -123,6 +124,20 @@ export default function WeeklyForecast({ forecastDays, unit, activeDayIndex, onD
   const globalMin = Math.min(...forecastDays.map((d) => d.day.mintemp_c));
   const globalMax = Math.max(...forecastDays.map((d) => d.day.maxtemp_c));
 
+  const pastDays = useMemo(() => {
+    return Array.from({ length: 7 }, (_, i) => {
+      const offset = -7 + i; // -7, -6, -5, -4, -3, -2, -1
+      const d = new Date();
+      d.setDate(d.getDate() + offset);
+      return {
+        index: offset,
+        label: offset === -1
+          ? 'Yesterday'
+          : d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }),
+      };
+    });
+  }, []);
+
   return (
     <motion.div
       initial={{ opacity: 0, y: 20 }}
@@ -130,6 +145,35 @@ export default function WeeklyForecast({ forecastDays, unit, activeDayIndex, onD
       transition={{ duration: 0.5, delay: 0.3 }}
       className="glass p-5"
     >
+      {/* History selection pills */}
+      <div className="mb-5">
+        <h2 className="text-white/70 text-xs font-semibold uppercase tracking-widest mb-3">
+          History (Past 7 Days)
+        </h2>
+        <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-thin scrollbar-thumb-white/10 scrollbar-track-transparent">
+          {pastDays.map((p) => {
+            const isActive = activeDayIndex === p.index;
+            return (
+              <button
+                key={p.index}
+                onClick={() => onDaySelect(p.index)}
+                className={`
+                  px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all duration-200
+                  ${isActive
+                    ? 'bg-white text-blue-900 shadow-md font-bold scale-105'
+                    : 'bg-white/10 hover:bg-white/20 text-white/90 active:scale-95'
+                  }
+                `}
+              >
+                {p.label}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <div className="h-px bg-white/10 my-4" />
+
       <h2 className="text-white/70 text-xs font-semibold uppercase tracking-widest mb-3">
         7-Day Forecast
       </h2>

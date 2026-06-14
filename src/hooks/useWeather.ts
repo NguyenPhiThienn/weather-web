@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { getForecast, searchCities, getHistoryWeather } from '@/services/weather.service';
 import { STALE_TIME } from '@/constants';
@@ -30,18 +31,21 @@ export function useSearchCities(query: string) {
 }
 
 /**
- * History hook: fetches yesterday's weather data
+ * History hook: fetches past weather data by day offset (e.g. -1 for yesterday, -2 for 2 days ago, etc.)
  */
-export function useYesterdayWeather(city: string) {
-  const yesterday = new Date();
-  yesterday.setDate(yesterday.getDate() - 1);
-  const dateStr = yesterday.toISOString().split('T')[0]; // YYYY-MM-DD
+export function useHistoryWeather(city: string, dayOffset: number) {
+  const dateStr = useMemo(() => {
+    if (dayOffset >= 0) return '';
+    const date = new Date();
+    date.setDate(date.getDate() + dayOffset);
+    return date.toISOString().split('T')[0]; // YYYY-MM-DD
+  }, [dayOffset]);
 
   return useQuery<ForecastResponse, Error>({
     queryKey: ['weather', 'history', city, dateStr],
     queryFn: () => getHistoryWeather(city, dateStr),
     staleTime: 60 * 60 * 1000, // 1 hour — historical data never changes
-    enabled: !!city && city.trim().length > 0,
+    enabled: !!city && city.trim().length > 0 && dayOffset < 0 && !!dateStr,
     retry: 1,
   });
 }

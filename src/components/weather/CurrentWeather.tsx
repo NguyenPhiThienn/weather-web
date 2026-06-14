@@ -12,16 +12,24 @@ interface CurrentWeatherProps {
   unit: 'C' | 'F';
   dayIndex: number;
   onDayChange: (index: number) => void;
-  yesterdayData?: ForecastResponse;
-  yesterdayLoading?: boolean;
+  historyData?: ForecastResponse;
+  historyLoading?: boolean;
 }
 
 function getRelativeLabel(index: number, forecastDays: ForecastDay[]): string {
-  if (index === -1) return 'Yesterday';
   if (index === 0) return 'Today';
   if (index === 1) return 'Tomorrow';
-  const date = new Date(forecastDays[index].date + 'T00:00:00');
-  return date.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' });
+  if (index === -1) return 'Yesterday';
+  if (index < -1) {
+    const d = new Date();
+    d.setDate(d.getDate() + index);
+    return d.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' });
+  }
+  if (forecastDays[index]) {
+    const date = new Date(forecastDays[index].date + 'T00:00:00');
+    return date.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' });
+  }
+  return '';
 }
 
 export default function CurrentWeather({
@@ -29,19 +37,19 @@ export default function CurrentWeather({
   unit,
   dayIndex,
   onDayChange,
-  yesterdayData,
-  yesterdayLoading = false,
+  historyData,
+  historyLoading = false,
 }: CurrentWeatherProps) {
   const { location, current, forecast } = data;
   const forecastDays = forecast.forecastday;
   const totalDays = forecastDays.length;
 
-  const isYesterday = dayIndex === -1;
+  const isHistory = dayIndex < 0;
   const isToday = dayIndex === 0;
 
-  const yesterdayDay = yesterdayData?.forecast?.forecastday?.[0];
-  const selectedDay: ForecastDay | undefined = isYesterday
-    ? yesterdayDay
+  const historyDay = historyData?.forecast?.forecastday?.[0];
+  const selectedDay: ForecastDay | undefined = isHistory
+    ? historyDay
     : forecastDays[dayIndex];
 
   const temp = isToday
@@ -61,9 +69,9 @@ export default function CurrentWeather({
     ? current.condition.icon
     : selectedDay?.day?.condition?.icon ?? current.condition.icon;
 
-  const canGoPrev = dayIndex > -1;
+  const canGoPrev = dayIndex > -7;
   const canGoNext = dayIndex < totalDays - 1;
-  const showSpinner = isYesterday && yesterdayLoading;
+  const showSpinner = isHistory && historyLoading;
 
   const containerVariants = {
     hidden: { opacity: 0, y: 30 },
