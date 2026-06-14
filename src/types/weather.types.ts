@@ -102,6 +102,7 @@ export interface DayData {
   daily_chance_of_snow: number;
   condition: Condition;
   uv: number;
+  air_quality?: AirQualityData;
 }
 
 export interface ForecastDay {

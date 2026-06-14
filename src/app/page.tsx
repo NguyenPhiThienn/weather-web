@@ -133,6 +133,12 @@ export default function WeatherPage() {
   const isToday = dayIndex === 0;
   const isHistory = dayIndex < 0;
 
+  const selectedAirQuality = useMemo(() => {
+    if (!data) return undefined;
+    if (isToday) return data.current.air_quality;
+    return selectedDay?.day?.air_quality;
+  }, [isToday, data, selectedDay]);
+
   // Background condition always follows live "today" condition
   const condition = useMemo(() => {
     if (!data) return 'default';
@@ -294,10 +300,10 @@ export default function WeatherPage() {
                       />
                     </section>
 
-                    {/* Air Quality – today only (API only provides current AQI) */}
-                    {isToday && data.current.air_quality && (
+                    {/* Air Quality – showing dynamic selected day's AQI */}
+                    {selectedAirQuality && (
                       <section aria-label="Air quality index">
-                        <AirQuality airQuality={data.current.air_quality} />
+                        <AirQuality airQuality={selectedAirQuality} />
                       </section>
                     )}
                   </div>

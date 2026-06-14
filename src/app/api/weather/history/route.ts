@@ -18,7 +18,7 @@ export async function GET(request: NextRequest) {
 
   try {
     const upstream = await fetch(
-      `${WEATHER_API_BASE}/history.json?key=${apiKey}&q=${encodeURIComponent(city)}&dt=${dt}`,
+      `${WEATHER_API_BASE}/history.json?key=${apiKey}&q=${encodeURIComponent(city)}&dt=${dt}&aqi=yes`,
       { next: { revalidate: 3600 } } // historical data never changes, cache 1h
     );
 
