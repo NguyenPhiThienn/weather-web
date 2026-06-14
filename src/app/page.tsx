@@ -2,7 +2,7 @@
 
 import { useMemo, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Cloud, RefreshCw, Thermometer } from 'lucide-react';
+import { Cloud, RefreshCw } from 'lucide-react';
 
 import { useWeather } from '@/hooks/useWeather';
 import useWeatherStore from '@/store/weather.store';
@@ -115,7 +115,7 @@ export default function WeatherPage() {
     refetch();
   }, [refetch]);
 
-  const hasApiKey = !!process.env.NEXT_PUBLIC_WEATHER_API_KEY;
+
 
   // Collect today's hours + next day's hours for 24h display
   const hourlyData = useMemo(() => {
@@ -189,24 +189,7 @@ export default function WeatherPage() {
         <div className="flex-1 px-4 pb-8">
           <div className="max-w-2xl mx-auto space-y-5">
 
-            {/* ── No API Key Warning ── */}
-            {!hasApiKey && (
-              <motion.div
-                initial={{ opacity: 0, y: -10 }}
-                animate={{ opacity: 1, y: 0 }}
-                className="rounded-2xl px-4 py-3 flex items-center gap-3"
-                style={{ background: 'rgba(245,158,11,0.2)', border: '1px solid rgba(245,158,11,0.4)' }}
-              >
-                <Thermometer className="w-5 h-5 text-amber-300 flex-shrink-0" />
-                <p className="text-amber-200 text-sm">
-                  <strong>API key missing.</strong> Add{' '}
-                  <code className="bg-black/20 px-1.5 py-0.5 rounded text-xs">
-                    NEXT_PUBLIC_WEATHER_API_KEY
-                  </code>{' '}
-                  to <code className="bg-black/20 px-1.5 py-0.5 rounded text-xs">.env.local</code>
-                </p>
-              </motion.div>
-            )}
+
 
             {/* ── Loading State ── */}
             <AnimatePresence mode="wait">
