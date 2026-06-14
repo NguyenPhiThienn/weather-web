@@ -10,6 +10,7 @@ import { formatHour, convertTemp, getWeatherIconUrl } from '@/lib/utils';
 interface HourlyForecastProps {
   hours: HourData[];
   unit: 'C' | 'F';
+  isToday: boolean;
 }
 
 interface HourCardProps {
@@ -62,17 +63,12 @@ function HourCard({ hour, unit, index, isNow }: HourCardProps) {
   );
 }
 
-export default function HourlyForecast({ hours, unit }: HourlyForecastProps) {
+export default function HourlyForecast({ hours, unit, isToday }: HourlyForecastProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
-
   const now = new Date();
-  const currentHour = now.getHours();
 
-  // Filter to show 24 hours starting from current hour
-  const relevantHours = hours.filter((h) => {
-    const hourDate = new Date(h.time);
-    return hourDate >= now;
-  }).slice(0, 24);
+  // For today: first upcoming hour is "Now". For other days: no "Now" label.
+  const labelTitle = isToday ? 'Hourly Forecast' : 'Hourly Breakdown';
 
   return (
     <motion.div
@@ -81,7 +77,7 @@ export default function HourlyForecast({ hours, unit }: HourlyForecastProps) {
       transition={{ duration: 0.5, delay: 0.2 }}
     >
       <h2 className="text-white/70 text-xs font-semibold uppercase tracking-widest mb-3 px-1">
-        Hourly Forecast
+        {labelTitle}
       </h2>
 
       <div
@@ -91,30 +87,25 @@ export default function HourlyForecast({ hours, unit }: HourlyForecastProps) {
         role="list"
         aria-label="Hourly weather forecast"
       >
-        {relevantHours.length > 0 ? (
-          relevantHours.map((hour, index) => {
+        {hours.length > 0 ? (
+          hours.map((hour, index) => {
             const hourDate = new Date(hour.time);
-            const isNow = index === 0;
+            // "Now" = first card when viewing today, or closest hour for today's data
+            const isNow = isToday && index === 0;
+            // For past hours in yesterday: no "Now" highlight
+            const isPast = !isToday && hourDate < now;
             return (
               <HourCard
                 key={hour.time_epoch}
                 hour={hour}
                 unit={unit}
                 index={index}
-                isNow={isNow}
+                isNow={isNow && !isPast}
               />
             );
           })
         ) : (
-          hours.slice(0, 24).map((hour, index) => (
-            <HourCard
-              key={hour.time_epoch}
-              hour={hour}
-              unit={unit}
-              index={index}
-              isNow={index === currentHour}
-            />
-          ))
+          <p className="text-white/40 text-sm py-4 px-2">No hourly data available</p>
         )}
       </div>
     </motion.div>

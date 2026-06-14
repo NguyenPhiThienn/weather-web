@@ -1,10 +1,10 @@
 'use client';
 
-import { useMemo, useCallback } from 'react';
+import { useMemo, useCallback, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Cloud, RefreshCw } from 'lucide-react';
 
-import { useWeather } from '@/hooks/useWeather';
+import { useWeather, useYesterdayWeather } from '@/hooks/useWeather';
 import useWeatherStore from '@/store/weather.store';
 import { getWeatherCondition } from '@/lib/utils';
 import { WEATHER_BACKGROUNDS } from '@/constants';
@@ -104,6 +104,36 @@ export default function WeatherPage() {
   const { city, unit } = useWeatherStore();
   const { data, isLoading, isError, error, refetch } = useWeather(city);
 
+  // ── Shared day selection state (lifted from CurrentWeather) ──────────────
+  // -1 = yesterday, 0 = today, 1 = tomorrow, ...
+  const [dayIndex, setDayIndex] = useState(0);
+
+  // Fetch yesterday's data (prefetch so it's ready when user navigates)
+  const { data: yesterdayData, isLoading: yesterdayLoading } = useYesterdayWeather(city);
+
+  // Reset to today whenever the city changes
+  const handleDayChange = useCallback((index: number) => {
+    setDayIndex(index);
+  }, []);
+
+  // Reset day to today on city change
+  const prevCityRef = useMemo(() => ({ value: city }), []);
+  if (prevCityRef.value !== city) {
+    prevCityRef.value = city;
+    if (dayIndex !== 0) setDayIndex(0);
+  }
+
+  // Resolve the selected ForecastDay object
+  const selectedDay = useMemo(() => {
+    if (!data) return undefined;
+    if (dayIndex === -1) return yesterdayData?.forecast?.forecastday?.[0];
+    return data.forecast.forecastday[dayIndex];
+  }, [data, dayIndex, yesterdayData]);
+
+  const isToday = dayIndex === 0;
+  const isYesterday = dayIndex === -1;
+
+  // Background condition always follows live "today" condition
   const condition = useMemo(() => {
     if (!data) return 'default';
     return getWeatherCondition(data.current.condition.code, data.current.is_day);
@@ -115,15 +145,28 @@ export default function WeatherPage() {
     refetch();
   }, [refetch]);
 
-
-
-  // Collect today's hours + next day's hours for 24h display
+  // Hourly data: show the selected day's hours
+  // For yesterday: show all 24h of that day
+  // For today/future: show hours from now onwards (or full day if future)
   const hourlyData = useMemo(() => {
     if (!data) return [];
-    const todayHours = data.forecast.forecastday[0]?.hour ?? [];
-    const tomorrowHours = data.forecast.forecastday[1]?.hour ?? [];
-    return [...todayHours, ...tomorrowHours];
-  }, [data]);
+
+    if (isYesterday) {
+      return yesterdayData?.forecast?.forecastday?.[0]?.hour ?? [];
+    }
+
+    if (isToday) {
+      const now = new Date();
+      const todayHours = data.forecast.forecastday[0]?.hour ?? [];
+      const tomorrowHours = data.forecast.forecastday[1]?.hour ?? [];
+      const all = [...todayHours, ...tomorrowHours];
+      const upcoming = all.filter((h) => new Date(h.time) >= now);
+      return upcoming.length > 0 ? upcoming.slice(0, 24) : todayHours;
+    }
+
+    // Future day: all 24 hours of that day
+    return data.forecast.forecastday[dayIndex]?.hour ?? [];
+  }, [data, dayIndex, isToday, isYesterday, yesterdayData]);
 
   return (
     <main
@@ -189,8 +232,6 @@ export default function WeatherPage() {
         <div className="flex-1 px-4 pb-8">
           <div className="max-w-2xl mx-auto space-y-5">
 
-
-
             {/* ── Loading State ── */}
             <AnimatePresence mode="wait">
               {isLoading ? (
@@ -235,35 +276,66 @@ export default function WeatherPage() {
                     className="pt-6 pb-8"
                     aria-label="Current weather conditions"
                   >
-                    <CurrentWeather data={data} unit={unit} />
+                    <CurrentWeather
+                      data={data}
+                      unit={unit}
+                      dayIndex={dayIndex}
+                      onDayChange={handleDayChange}
+                      yesterdayData={yesterdayData}
+                      yesterdayLoading={yesterdayLoading}
+                    />
                   </section>
 
-                  {/* Weather Stats */}
-                  <section
-                    className="glass p-5"
-                    aria-label="Weather statistics"
-                  >
-                    <WeatherStats current={data.current} />
-                  </section>
+                  {/* Weather Stats – shows selected day's data */}
+                  <AnimatePresence mode="wait">
+                    <motion.section
+                      key={`stats-${dayIndex}`}
+                      initial={{ opacity: 0, y: 10 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -10 }}
+                      transition={{ duration: 0.3 }}
+                      className="glass p-5"
+                      aria-label="Weather statistics"
+                    >
+                      <WeatherStats
+                        current={isToday ? data.current : undefined}
+                        selectedDay={selectedDay}
+                        isToday={isToday}
+                      />
+                    </motion.section>
+                  </AnimatePresence>
 
-                  {/* Hourly Forecast */}
-                  <section
-                    className="glass p-5"
-                    aria-label="Hourly weather forecast"
-                  >
-                    <HourlyForecast hours={hourlyData} unit={unit} />
-                  </section>
+                  {/* Hourly Forecast – shows hours of selected day */}
+                  <AnimatePresence mode="wait">
+                    <motion.section
+                      key={`hourly-${dayIndex}`}
+                      initial={{ opacity: 0, y: 10 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -10 }}
+                      transition={{ duration: 0.3, delay: 0.05 }}
+                      className="glass p-5"
+                      aria-label="Hourly weather forecast"
+                    >
+                      <HourlyForecast
+                        hours={hourlyData}
+                        unit={unit}
+                        isToday={isToday}
+                      />
+                    </motion.section>
+                  </AnimatePresence>
 
-                  {/* Weekly Forecast */}
+                  {/* Weekly Forecast – highlight selected day */}
                   <section aria-label="7-day weather forecast">
                     <WeeklyForecast
                       forecastDays={data.forecast.forecastday}
                       unit={unit}
+                      activeDayIndex={dayIndex}
+                      onDaySelect={handleDayChange}
                     />
                   </section>
 
-                  {/* Air Quality */}
-                  {data.current.air_quality && (
+                  {/* Air Quality – today only (API only provides current AQI) */}
+                  {isToday && data.current.air_quality && (
                     <section aria-label="Air quality index">
                       <AirQuality airQuality={data.current.air_quality} />
                     </section>

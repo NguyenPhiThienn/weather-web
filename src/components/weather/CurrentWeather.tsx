@@ -1,16 +1,19 @@
 'use client';
 
-import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import Image from 'next/image';
 import { MapPin, Clock, Calendar, Thermometer, ChevronLeft, ChevronRight, Loader2 } from 'lucide-react';
 import type { ForecastResponse, ForecastDay } from '@/types/weather.types';
-import { formatTemp, formatLocalTime, formatDate, getWeatherIconUrl, convertTemp, cn } from '@/lib/utils';
-import { useYesterdayWeather } from '@/hooks/useWeather';
+import { formatTemp, formatLocalTime, formatDate, getWeatherIconUrl, convertTemp } from '@/lib/utils';
+import { cn } from '@/lib/utils';
 
 interface CurrentWeatherProps {
   data: ForecastResponse;
   unit: 'C' | 'F';
+  dayIndex: number;
+  onDayChange: (index: number) => void;
+  yesterdayData?: ForecastResponse;
+  yesterdayLoading?: boolean;
 }
 
 function getRelativeLabel(index: number, forecastDays: ForecastDay[]): string {
@@ -21,27 +24,26 @@ function getRelativeLabel(index: number, forecastDays: ForecastDay[]): string {
   return date.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' });
 }
 
-export default function CurrentWeather({ data, unit }: CurrentWeatherProps) {
+export default function CurrentWeather({
+  data,
+  unit,
+  dayIndex,
+  onDayChange,
+  yesterdayData,
+  yesterdayLoading = false,
+}: CurrentWeatherProps) {
   const { location, current, forecast } = data;
   const forecastDays = forecast.forecastday;
   const totalDays = forecastDays.length;
 
-  // dayIndex: -1 = yesterday, 0 = today, 1 = tomorrow, ...
-  const [dayIndex, setDayIndex] = useState(0);
-
-  // Prefetch / load yesterday data
-  const { data: yesterdayData, isLoading: yesterdayLoading } = useYesterdayWeather(location.name);
-  const yesterdayDay = yesterdayData?.forecast?.forecastday?.[0];
-
   const isYesterday = dayIndex === -1;
   const isToday = dayIndex === 0;
 
-  // Resolve which ForecastDay object to display
+  const yesterdayDay = yesterdayData?.forecast?.forecastday?.[0];
   const selectedDay: ForecastDay | undefined = isYesterday
     ? yesterdayDay
     : forecastDays[dayIndex];
 
-  // Temperature
   const temp = isToday
     ? convertTemp(current.temp_c, unit)
     : selectedDay
@@ -49,7 +51,6 @@ export default function CurrentWeather({ data, unit }: CurrentWeatherProps) {
     : null;
 
   const feelsLike = isToday ? convertTemp(current.feelslike_c, unit) : null;
-
   const maxTemp = selectedDay ? convertTemp(selectedDay.day.maxtemp_c, unit) : null;
   const minTemp = selectedDay ? convertTemp(selectedDay.day.mintemp_c, unit) : null;
 
@@ -60,13 +61,8 @@ export default function CurrentWeather({ data, unit }: CurrentWeatherProps) {
     ? current.condition.icon
     : selectedDay?.day?.condition?.icon ?? current.condition.icon;
 
-  const handlePrev = () => setDayIndex((i) => Math.max(-1, i - 1));
-  const handleNext = () => setDayIndex((i) => Math.min(totalDays - 1, i + 1));
-
   const canGoPrev = dayIndex > -1;
   const canGoNext = dayIndex < totalDays - 1;
-
-  // While loading yesterday & user is on yesterday view, show spinner
   const showSpinner = isYesterday && yesterdayLoading;
 
   const containerVariants = {
@@ -147,10 +143,9 @@ export default function CurrentWeather({ data, unit }: CurrentWeatherProps) {
 
       {/* Temperature + Day Navigation */}
       <motion.div variants={itemVariants} className="flex items-center justify-center gap-4">
-
-        {/* Left arrow — go to yesterday */}
+        {/* Left arrow */}
         <button
-          onClick={handlePrev}
+          onClick={() => onDayChange(dayIndex - 1)}
           disabled={!canGoPrev}
           aria-label="Previous day"
           className={cn(
@@ -182,9 +177,9 @@ export default function CurrentWeather({ data, unit }: CurrentWeatherProps) {
           </motion.p>
         </AnimatePresence>
 
-        {/* Right arrow — go to tomorrow / future days */}
+        {/* Right arrow */}
         <button
-          onClick={handleNext}
+          onClick={() => onDayChange(dayIndex + 1)}
           disabled={!canGoNext}
           aria-label="Next day"
           className={cn(

@@ -9,6 +9,10 @@ import { formatDay, convertTemp, getWeatherIconUrl } from '@/lib/utils';
 interface WeeklyForecastProps {
   forecastDays: ForecastDay[];
   unit: 'C' | 'F';
+  /** Currently active day index (0 = today, 1 = tomorrow, ...). -1 means yesterday. */
+  activeDayIndex: number;
+  /** Called when a day row is clicked */
+  onDaySelect: (index: number) => void;
 }
 
 interface DayRowProps {
@@ -17,9 +21,11 @@ interface DayRowProps {
   index: number;
   globalMin: number;
   globalMax: number;
+  isActive: boolean;
+  onClick: () => void;
 }
 
-function DayRow({ day, unit, index, globalMin, globalMax }: DayRowProps) {
+function DayRow({ day, unit, index, globalMin, globalMax, isActive, onClick }: DayRowProps) {
   const maxTemp = convertTemp(day.day.maxtemp_c, unit);
   const minTemp = convertTemp(day.day.mintemp_c, unit);
   const gMin = convertTemp(globalMin, unit);
@@ -36,12 +42,32 @@ function DayRow({ day, unit, index, globalMin, globalMax }: DayRowProps) {
       initial={{ opacity: 0, x: -20 }}
       animate={{ opacity: 1, x: 0 }}
       transition={{ duration: 0.4, delay: index * 0.06 }}
-      className="flex items-center gap-3 py-3 border-b border-white/10 last:border-0"
-      role="listitem"
+      onClick={onClick}
+      role="button"
+      tabIndex={0}
+      aria-pressed={isActive}
+      onKeyDown={(e) => e.key === 'Enter' && onClick()}
+      className={`
+        flex items-center gap-3 py-3 border-b border-white/10 last:border-0
+        rounded-xl px-2 -mx-2 cursor-pointer transition-all duration-200
+        ${isActive
+          ? 'bg-white/15 border-white/0'
+          : 'hover:bg-white/8'
+        }
+      `}
     >
+      {/* Active indicator */}
+      {isActive && (
+        <motion.div
+          layoutId="active-day-indicator"
+          className="absolute left-0 w-0.5 h-8 bg-white/70 rounded-full"
+          style={{ marginLeft: '-8px' }}
+        />
+      )}
+
       {/* Day name */}
       <div className="w-16 flex-shrink-0">
-        <span className="text-white font-semibold text-sm">
+        <span className={`text-sm font-semibold ${isActive ? 'text-white' : 'text-white/80'}`}>
           {formatDay(day.date)}
         </span>
       </div>
@@ -76,14 +102,16 @@ function DayRow({ day, unit, index, globalMin, globalMax }: DayRowProps) {
             style={{
               left: `${barLeft}%`,
               width: `${Math.max(barWidth, 5)}%`,
-              background: 'linear-gradient(90deg, #60a5fa, #f97316)',
+              background: isActive
+                ? 'linear-gradient(90deg, #93c5fd, #fde68a)'
+                : 'linear-gradient(90deg, #60a5fa, #f97316)',
             }}
             initial={{ scaleX: 0, originX: 0 }}
             animate={{ scaleX: 1 }}
             transition={{ duration: 0.6, delay: 0.2 + index * 0.06 }}
           />
         </div>
-        <span className="text-white font-semibold text-xs w-8 flex-shrink-0">
+        <span className={`text-xs w-8 flex-shrink-0 font-semibold ${isActive ? 'text-white' : 'text-white/80'}`}>
           {Math.round(maxTemp)}°
         </span>
       </div>
@@ -91,7 +119,7 @@ function DayRow({ day, unit, index, globalMin, globalMax }: DayRowProps) {
   );
 }
 
-export default function WeeklyForecast({ forecastDays, unit }: WeeklyForecastProps) {
+export default function WeeklyForecast({ forecastDays, unit, activeDayIndex, onDaySelect }: WeeklyForecastProps) {
   const globalMin = Math.min(...forecastDays.map((d) => d.day.mintemp_c));
   const globalMax = Math.max(...forecastDays.map((d) => d.day.maxtemp_c));
 
@@ -106,7 +134,7 @@ export default function WeeklyForecast({ forecastDays, unit }: WeeklyForecastPro
         7-Day Forecast
       </h2>
 
-      <div role="list" aria-label="7-day weather forecast">
+      <div role="list" aria-label="7-day weather forecast" className="relative">
         {forecastDays.map((day, index) => (
           <DayRow
             key={day.date}
@@ -115,6 +143,8 @@ export default function WeeklyForecast({ forecastDays, unit }: WeeklyForecastPro
             index={index}
             globalMin={globalMin}
             globalMax={globalMax}
+            isActive={activeDayIndex === index}
+            onClick={() => onDaySelect(index)}
           />
         ))}
       </div>

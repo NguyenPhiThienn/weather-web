@@ -2,10 +2,14 @@
 
 import { motion } from 'framer-motion';
 import { Droplets, Wind, Gauge, Eye, Sun, Zap } from 'lucide-react';
-import type { CurrentWeatherData } from '@/types/weather.types';
+import type { CurrentWeatherData, ForecastDay } from '@/types/weather.types';
 
 interface WeatherStatsProps {
-  current: CurrentWeatherData;
+  /** Live current data — only available when isToday=true */
+  current?: CurrentWeatherData;
+  /** The forecast day object for the selected date */
+  selectedDay?: ForecastDay;
+  isToday: boolean;
 }
 
 interface StatCardProps {
@@ -69,44 +73,76 @@ function UVBar({ uv }: { uv: number }) {
   );
 }
 
-export default function WeatherStats({ current }: WeatherStatsProps) {
+export default function WeatherStats({ current, selectedDay, isToday }: WeatherStatsProps) {
+  // Build stats from the best available data source
+  const humidity = isToday && current ? current.humidity : selectedDay?.day?.avghumidity;
+  const windKph = isToday && current ? current.wind_kph : selectedDay?.day?.maxwind_kph;
+  const windDir = isToday && current ? current.wind_dir : undefined;
+  const gustKph = isToday && current ? current.gust_kph : undefined;
+  const pressureMb = isToday && current ? current.pressure_mb : undefined;
+  const visKm = isToday && current ? current.vis_km : selectedDay?.day?.avgvis_km;
+  const cloud = isToday && current ? current.cloud : undefined;
+  const uv = isToday && current ? current.uv : selectedDay?.day?.uv;
+  const precipMm = selectedDay?.day?.totalprecip_mm;
+  const rainChance = selectedDay?.day?.daily_chance_of_rain;
+
   const stats = [
-    {
+    humidity !== undefined && {
       icon: <Droplets className="w-4 h-4" />,
       label: 'Humidity',
-      value: `${current.humidity}%`,
-      subvalue: current.humidity > 70 ? 'High humidity' : current.humidity < 30 ? 'Low humidity' : 'Comfortable',
+      value: `${Math.round(humidity)}%`,
+      subvalue: humidity > 70 ? 'High humidity' : humidity < 30 ? 'Low humidity' : 'Comfortable',
       delay: 0,
     },
-    {
+    windKph !== undefined && {
       icon: <Wind className="w-4 h-4" />,
       label: 'Wind',
-      value: `${Math.round(current.wind_kph)} km/h`,
-      subvalue: `${current.wind_dir} · Gust ${Math.round(current.gust_kph)} km/h`,
+      value: `${Math.round(windKph)} km/h`,
+      subvalue: windDir
+        ? `${windDir}${gustKph ? ` · Gust ${Math.round(gustKph)} km/h` : ''}`
+        : `Max wind`,
       delay: 0.05,
     },
-    {
+    pressureMb !== undefined && {
       icon: <Gauge className="w-4 h-4" />,
       label: 'Pressure',
-      value: `${Math.round(current.pressure_mb)}`,
+      value: `${Math.round(pressureMb)}`,
       subvalue: 'hPa',
       delay: 0.1,
     },
-    {
+    // For non-today days without pressure: show precipitation instead
+    !isToday && precipMm !== undefined && pressureMb === undefined && {
+      icon: <Droplets className="w-4 h-4" />,
+      label: 'Precipitation',
+      value: `${precipMm.toFixed(1)} mm`,
+      subvalue: rainChance !== undefined ? `${rainChance}% chance` : undefined,
+      delay: 0.1,
+    },
+    visKm !== undefined && {
       icon: <Eye className="w-4 h-4" />,
       label: 'Visibility',
-      value: `${current.vis_km} km`,
-      subvalue: current.vis_km >= 10 ? 'Clear' : current.vis_km >= 5 ? 'Moderate' : 'Low',
+      value: `${visKm} km`,
+      subvalue: visKm >= 10 ? 'Clear' : visKm >= 5 ? 'Moderate' : 'Low',
       delay: 0.15,
     },
-    {
+    cloud !== undefined && {
       icon: <Zap className="w-4 h-4" />,
       label: 'Cloud Cover',
-      value: `${current.cloud}%`,
-      subvalue: current.cloud < 25 ? 'Clear skies' : current.cloud < 50 ? 'Partly cloudy' : 'Overcast',
+      value: `${cloud}%`,
+      subvalue: cloud < 25 ? 'Clear skies' : cloud < 50 ? 'Partly cloudy' : 'Overcast',
       delay: 0.2,
     },
-  ];
+    // For non-today: show rain chance if not shown above
+    !isToday && rainChance !== undefined && precipMm === undefined && {
+      icon: <Zap className="w-4 h-4" />,
+      label: 'Rain Chance',
+      value: `${rainChance}%`,
+      subvalue: rainChance > 70 ? 'High chance' : rainChance > 30 ? 'Moderate' : 'Low',
+      delay: 0.2,
+    },
+  ].filter(Boolean) as StatCardProps[];
+
+  const sectionTitle = isToday ? 'Weather Details' : 'Forecast Details';
 
   return (
     <motion.div
@@ -115,7 +151,7 @@ export default function WeatherStats({ current }: WeatherStatsProps) {
       transition={{ duration: 0.4 }}
     >
       <h2 className="text-white/70 text-xs font-semibold uppercase tracking-widest mb-3 px-1">
-        Weather Details
+        {sectionTitle}
       </h2>
 
       {/* Stats Grid */}
@@ -124,23 +160,25 @@ export default function WeatherStats({ current }: WeatherStatsProps) {
           <StatCard key={stat.label} {...stat} />
         ))}
 
-        {/* UV Index card – full width feel with bar */}
-        <motion.div
-          initial={{ opacity: 0, y: 20, scale: 0.95 }}
-          animate={{ opacity: 1, y: 0, scale: 1 }}
-          transition={{ duration: 0.4, delay: 0.25, ease: [0.22, 1, 0.36, 1] }}
-          whileHover={{ scale: 1.03, y: -2 }}
-          className="glass-card relative p-4 overflow-hidden group"
-        >
-          <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-300 rounded-2xl"
-            style={{ background: 'radial-gradient(circle at 50% 0%, rgba(255,255,255,0.08), transparent 70%)' }}
-          />
-          <div className="flex items-center gap-2 mb-2.5">
-            <Sun className="w-4 h-4 text-white/60" />
-            <span className="text-white/60 text-xs font-medium uppercase tracking-wider">UV Index</span>
-          </div>
-          <UVBar uv={current.uv} />
-        </motion.div>
+        {/* UV Index card */}
+        {uv !== undefined && (
+          <motion.div
+            initial={{ opacity: 0, y: 20, scale: 0.95 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            transition={{ duration: 0.4, delay: 0.25, ease: [0.22, 1, 0.36, 1] }}
+            whileHover={{ scale: 1.03, y: -2 }}
+            className="glass-card relative p-4 overflow-hidden group"
+          >
+            <div className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-300 rounded-2xl"
+              style={{ background: 'radial-gradient(circle at 50% 0%, rgba(255,255,255,0.08), transparent 70%)' }}
+            />
+            <div className="flex items-center gap-2 mb-2.5">
+              <Sun className="w-4 h-4 text-white/60" />
+              <span className="text-white/60 text-xs font-medium uppercase tracking-wider">UV Index</span>
+            </div>
+            <UVBar uv={uv} />
+          </motion.div>
+        )}
       </div>
     </motion.div>
   );
