@@ -1,36 +1,59 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# WeatherHub – Modern Weather Web Application
 
-## Getting Started
+WeatherHub is a sleek, responsive, and real-time weather web application built using Next.js, React, TypeScript, TailwindCSS, and shadcn/ui. It provides beautiful visual representations of current weather conditions, a 7-day forecast, hourly predictions, air quality indices, UV indices, and celestial events (sunrise/sunset).
 
-First, run the development server:
+## 🚀 Tech Stack
+- **Framework**: Next.js 15 (App Router)
+- **State Management**: Zustand
+- **Data Fetching**: TanStack Query (React Query) + Axios
+- **Styling**: TailwindCSS (v4) with Custom Glassmorphism
+- **Animations**: Framer Motion
+- **Icons**: Lucide React
+- **API Source**: WeatherAPI.com
 
+## ⚙️ Getting Started
+
+### 1. Clone & Install Dependencies
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+### 2. Configure Environment Variables
+Create a `.env.local` file in the root directory and add your WeatherAPI key:
+```env
+NEXT_PUBLIC_WEATHER_API_KEY=your_weatherapi_key_here
+```
+> Get a free API key at [WeatherAPI.com](https://www.weatherapi.com/signup.aspx).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### 3. Run Development Server
+```bash
+npm run dev:turbo
+```
+Open [http://localhost:3000](http://localhost:3000) in your browser.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+---
 
-## Learn More
+## ☁️ Deploying to Vercel
 
-To learn more about Next.js, take a look at the following resources:
+Since this is a standard Next.js project, it is fully optimized for zero-config deployment on Vercel. Follow these simple steps:
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+### Step 1: Push Code to GitHub / GitLab / Bitbucket
+Initialize git (if not already done) and push your code to a remote repository:
+```bash
+git init
+git add .
+git commit -m "feat: complete WeatherHub layout and features"
+# Link to your repository and push
+git remote add origin <your-repo-url>
+git branch -M main
+git push -u origin main
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+### Step 2: Deploy on Vercel
+1. Log in to [Vercel](https://vercel.com).
+2. Click **Add New** > **Project**.
+3. Import your WeatherHub repository.
+4. **Environment Variables**: Under the Environment Variables section, add:
+   - **Key**: `NEXT_PUBLIC_WEATHER_API_KEY`
+   - **Value**: `YOUR_ACTUAL_WEATHER_API_KEY` (e.g., `3dc23f69fdda43eda3182752261306`)
+5. Click **Deploy**. Vercel will auto-detect Next.js, run `npm run build`, and deploy your app in less than a minute!
