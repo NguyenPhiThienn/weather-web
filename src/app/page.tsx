@@ -300,12 +300,10 @@ export default function WeatherPage() {
                       />
                     </section>
 
-                    {/* Air Quality – showing dynamic selected day's AQI */}
-                    {selectedAirQuality && (
-                      <section aria-label="Air quality index">
-                        <AirQuality airQuality={selectedAirQuality} />
-                      </section>
-                    )}
+                    {/* Air Quality */}
+                    <section aria-label="Air quality index">
+                      <AirQuality airQuality={selectedAirQuality} />
+                    </section>
                   </div>
 
                   {/* Right Column: Hourly + Stats & Weekly side-by-side */}

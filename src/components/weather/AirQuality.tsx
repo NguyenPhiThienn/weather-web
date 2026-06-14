@@ -7,7 +7,7 @@ import { AQI_LEVELS } from '@/constants';
 import { getAQIProgressColor } from '@/lib/utils';
 
 interface AirQualityProps {
-  airQuality: AirQualityData;
+  airQuality?: AirQualityData;
 }
 
 interface PollutantCardProps {
@@ -36,6 +36,28 @@ function PollutantCard({ label, value, unit, icon, delay }: PollutantCardProps) 
 }
 
 export default function AirQuality({ airQuality }: AirQualityProps) {
+  if (!airQuality) {
+    return (
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.5, delay: 0.35 }}
+        className="glass p-5 flex flex-col min-h-[220px]"
+      >
+        <h2 className="text-white/70 text-xs font-semibold uppercase tracking-widest mb-4">
+          Air Quality
+        </h2>
+        <div className="flex flex-col items-center justify-center flex-1 py-4 text-center">
+          <Activity className="w-8 h-8 text-white/30 mb-2 animate-pulse" />
+          <p className="text-white/75 text-sm font-semibold">Data Not Available</p>
+          <p className="text-white/45 text-xs mt-1 max-w-[200px]">
+            Air quality history is not provided by the weather service plan.
+          </p>
+        </div>
+      </motion.div>
+    );
+  }
+
   const aqiIndex = airQuality['us-epa-index'];
   const aqiInfo = AQI_LEVELS[aqiIndex] ?? AQI_LEVELS[1];
   const aqiPct = Math.min(((aqiIndex - 1) / 5) * 100, 100);
