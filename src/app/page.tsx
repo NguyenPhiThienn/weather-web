@@ -204,7 +204,7 @@ export default function WeatherPage() {
         <header className="sticky top-0 z-40 px-4 pt-safe-top pt-4 pb-3"
           style={{ backdropFilter: 'blur(12px)', WebkitBackdropFilter: 'blur(12px)' }}
         >
-          <div className="max-w-2xl mx-auto flex items-center gap-3">
+          <div className="max-w-6xl mx-auto flex items-center gap-3">
             {/* Logo */}
             <div className="flex items-center gap-2 flex-shrink-0">
               <div
@@ -230,7 +230,7 @@ export default function WeatherPage() {
 
         {/* Body */}
         <div className="flex-1 px-4 pb-8">
-          <div className="max-w-2xl mx-auto space-y-5">
+          <div className="max-w-6xl mx-auto space-y-5">
 
             {/* ── Loading State ── */}
             <AnimatePresence mode="wait">
@@ -240,13 +240,19 @@ export default function WeatherPage() {
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
                   exit={{ opacity: 0 }}
-                  className="space-y-5 pt-4"
+                  className="lg:grid lg:grid-cols-12 lg:gap-6 pt-4 space-y-5 lg:space-y-0"
                 >
-                  <CurrentWeatherSkeleton />
-                  <StatsSkeleton />
-                  <HourlyForecastSkeleton />
-                  <WeeklyForecastSkeleton />
-                  <AirQualitySkeleton />
+                  <div className="lg:col-span-4 space-y-5">
+                    <CurrentWeatherSkeleton />
+                    <AirQualitySkeleton />
+                  </div>
+                  <div className="lg:col-span-8 space-y-5">
+                    <HourlyForecastSkeleton />
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                      <StatsSkeleton />
+                      <WeeklyForecastSkeleton />
+                    </div>
+                  </div>
                 </motion.div>
               ) : isError ? (
                 /* ── Error State ── */
@@ -269,97 +275,106 @@ export default function WeatherPage() {
                   animate={{ opacity: 1 }}
                   exit={{ opacity: 0 }}
                   transition={{ duration: 0.4 }}
-                  className="space-y-5"
+                  className="lg:grid lg:grid-cols-12 lg:gap-6 space-y-5 lg:space-y-0"
                 >
-                  {/* Current Weather – hero section */}
-                  <section
-                    className="pt-6 pb-8"
-                    aria-label="Current weather conditions"
-                  >
-                    <CurrentWeather
-                      data={data}
-                      unit={unit}
-                      dayIndex={dayIndex}
-                      onDayChange={handleDayChange}
-                      historyData={historyData}
-                      historyLoading={historyLoading}
-                    />
-                  </section>
-
-                  {/* Weather Stats – shows selected day's data */}
-                  <AnimatePresence mode="wait">
-                    <motion.section
-                      key={`stats-${dayIndex}`}
-                      initial={{ opacity: 0, y: 10 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: -10 }}
-                      transition={{ duration: 0.3 }}
-                      className="glass p-5"
-                      aria-label="Weather statistics"
+                  {/* Left Column: Current Weather & Air Quality */}
+                  <div className="lg:col-span-4 space-y-5 lg:sticky lg:top-24">
+                    {/* Current Weather – hero section */}
+                    <section
+                      className="pt-6 pb-4"
+                      aria-label="Current weather conditions"
                     >
-                      <WeatherStats
-                        current={isToday ? data.current : undefined}
-                        selectedDay={selectedDay}
-                        isToday={isToday}
-                      />
-                    </motion.section>
-                  </AnimatePresence>
-
-                  {/* Hourly Forecast – shows hours of selected day */}
-                  <AnimatePresence mode="wait">
-                    <motion.section
-                      key={`hourly-${dayIndex}`}
-                      initial={{ opacity: 0, y: 10 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: -10 }}
-                      transition={{ duration: 0.3, delay: 0.05 }}
-                      className="glass p-5"
-                      aria-label="Hourly weather forecast"
-                    >
-                      <HourlyForecast
-                        hours={hourlyData}
+                      <CurrentWeather
+                        data={data}
                         unit={unit}
-                        isToday={isToday}
+                        dayIndex={dayIndex}
+                        onDayChange={handleDayChange}
+                        historyData={historyData}
+                        historyLoading={historyLoading}
                       />
-                    </motion.section>
-                  </AnimatePresence>
-
-                  {/* Weekly Forecast – highlight selected day */}
-                  <section aria-label="7-day weather forecast">
-                    <WeeklyForecast
-                      forecastDays={data.forecast.forecastday}
-                      unit={unit}
-                      activeDayIndex={dayIndex}
-                      onDaySelect={handleDayChange}
-                    />
-                  </section>
-
-                  {/* Air Quality – today only (API only provides current AQI) */}
-                  {isToday && data.current.air_quality && (
-                    <section aria-label="Air quality index">
-                      <AirQuality airQuality={data.current.air_quality} />
                     </section>
-                  )}
 
-                  {/* Last updated */}
-                  <motion.div
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    transition={{ delay: 0.5 }}
-                    className="text-center pb-4"
-                  >
-                    <p className="text-white/30 text-xs">
-                      Last updated: {data.current.last_updated}
-                    </p>
-                    <button
-                      onClick={handleRetry}
-                      className="mt-1 inline-flex items-center gap-1 text-white/40 hover:text-white/70 text-xs transition-colors"
-                      aria-label="Refresh weather data"
+                    {/* Air Quality – today only (API only provides current AQI) */}
+                    {isToday && data.current.air_quality && (
+                      <section aria-label="Air quality index">
+                        <AirQuality airQuality={data.current.air_quality} />
+                      </section>
+                    )}
+                  </div>
+
+                  {/* Right Column: Hourly + Stats & Weekly side-by-side */}
+                  <div className="lg:col-span-8 space-y-5">
+                    {/* Hourly Forecast – shows hours of selected day */}
+                    <AnimatePresence mode="wait">
+                      <motion.section
+                        key={`hourly-${dayIndex}`}
+                        initial={{ opacity: 0, y: 10 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: -10 }}
+                        transition={{ duration: 0.3, delay: 0.05 }}
+                        className="glass p-5"
+                        aria-label="Hourly weather forecast"
+                      >
+                        <HourlyForecast
+                          hours={hourlyData}
+                          unit={unit}
+                          isToday={isToday}
+                        />
+                      </motion.section>
+                    </AnimatePresence>
+
+                    {/* Stats and Weekly Forecast Grid */}
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-5 items-start">
+                      {/* Weather Stats – shows selected day's data */}
+                      <AnimatePresence mode="wait">
+                        <motion.section
+                          key={`stats-${dayIndex}`}
+                          initial={{ opacity: 0, y: 10 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          exit={{ opacity: 0, y: -10 }}
+                          transition={{ duration: 0.3 }}
+                          className="glass p-5 h-full"
+                          aria-label="Weather statistics"
+                        >
+                          <WeatherStats
+                            current={isToday ? data.current : undefined}
+                            selectedDay={selectedDay}
+                            isToday={isToday}
+                          />
+                        </motion.section>
+                      </AnimatePresence>
+
+                      {/* Weekly Forecast – highlight selected day */}
+                      <section aria-label="7-day weather forecast" className="h-full">
+                        <WeeklyForecast
+                          forecastDays={data.forecast.forecastday}
+                          unit={unit}
+                          activeDayIndex={dayIndex}
+                          onDaySelect={handleDayChange}
+                        />
+                      </section>
+                    </div>
+
+                    {/* Last updated */}
+                    <motion.div
+                      initial={{ opacity: 0 }}
+                      animate={{ opacity: 1 }}
+                      transition={{ delay: 0.5 }}
+                      className="text-center pb-4 pt-2"
                     >
-                      <RefreshCw className="w-3 h-3" />
-                      Refresh
-                    </button>
-                  </motion.div>
+                      <p className="text-white/30 text-xs">
+                        Last updated: {data.current.last_updated}
+                      </p>
+                      <button
+                        onClick={handleRetry}
+                        className="mt-1 inline-flex items-center gap-1 text-white/40 hover:text-white/70 text-xs transition-colors"
+                        aria-label="Refresh weather data"
+                      >
+                        <RefreshCw className="w-3 h-3" />
+                        Refresh
+                      </button>
+                    </motion.div>
+                  </div>
                 </motion.div>
               ) : null}
             </AnimatePresence>
